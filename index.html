@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda Secuencial y Binaria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#1e40af',
+                        accent: '#f97316',
+                        dark: '#0f172a',
+                        light: '#f8fafc'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .search-container {
+            transition: all 0.3s ease;
+        }
+        .result-item {
+            transition: all 0.2s ease;
+        }
+        .result-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .algorithm-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .search-step {
+            transition: all 0.3s ease;
+        }
+        .current-search {
+            background-color: #fde68a !important;
+            transform: scale(1.05);
+            box-shadow: 0 0 0 2px #f59e0b;
+        }
+        .found-item {
+            background-color: #bbf7d0 !important;
+            box-shadow: 0 0 0 2px #10b981;
+        }
+        .visited-item {
+            background-color: #e5e7eb !important;
+        }
+        .algorithm-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .algorithm-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Encabezado -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-dark mb-2">Métodos de Búsqueda</h1>
+            <p class="text-gray-600 max-w-2xl mx-auto">Implementación interactiva de búsqueda secuencial y binaria con filtrado en tiempo real</p>
+        </header>
+
+        <!-- Contenedor principal -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Panel de controles -->
+            <div class="bg-white rounded-2xl shadow-xl p-6">
+                <h2 class="text-2xl font-bold text-dark mb-6 flex items-center">
+                    <i class="fas fa-sliders-h mr-3 text-primary"></i>
+                    Configuración de Búsqueda
+                </h2>
+                
+                <!-- Generador de datos -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+                        <i class="fas fa-database mr-2 text-accent"></i>
+                        Generar Datos
+                    </h3>
+                    <div class="flex flex-wrap gap-3">
+                        <button id="generateRandom" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition flex items-center">
+                            <i class="fas fa-random mr-2"></i>
+                            Aleatorio
+                        </button>
+                        <button id="generateSorted" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition flex items-center">
+                            <i class="fas fa-sort-numeric-up mr-2"></i>
+                            Ordenado
+                        </button>
+                        <button id="generateCustom" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition flex items-center">
+                            <i class="fas fa-edit mr-2"></i>
+                            Personalizado
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+                        <i class="fas fa-filter mr-2 text-accent"></i>
+                        Filtros de Búsqueda
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Valor a buscar</label>
+                            <input type="number" id="searchValue" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ingresa un número">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Rango (min-max)</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="minRange" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Min">
+                                <input type="number" id="maxRange" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Max">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Métodos de búsqueda -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+                        <i class="fas fa-search mr-2 text-accent"></i>
+                        Métodos de Búsqueda
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button id="sequentialSearch" class="bg-blue-100 hover:bg-blue-200 text-blue-800 p-4 rounded-lg transition flex flex-col items-center">
+                            <i class="fas fa-list text-2xl mb-2"></i>
+                            <span class="font-medium">Secuencial</span>
+                            <span class="text-xs text-blue-600 mt-1">Búsqueda lineal</span>
+                        </button>
+                        <button id="binarySearch" class="bg-green-100 hover:bg-green-200 text-green-800 p-4 rounded-lg transition flex flex-col items-center">
+                            <i class="fas fa-sitemap text-2xl mb-2"></i>
+                            <span class="font-medium">Binaria</span>
+                            <span class="text-xs text-green-600 mt-1">Requiere datos ordenados</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Controles adicionales -->
+                <div class="flex flex-wrap gap-3">
+                    <button id="resetBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg transition flex items-center">
+                        <i class="fas fa-redo mr-2"></i>
+                        Reiniciar
+                    </button>
+                    <button id="clearResults" class="bg-red-100 hover:bg-red-200 text-red-800 px-4 py-2 rounded-lg transition flex items-center">
+                        <i class="fas fa-trash mr-2"></i>
+                        Limpiar Resultados
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Panel de resultados -->
+            <div class="bg-white rounded-2xl shadow-xl p-6">
+                <h2 class="text-2xl font-bold text-dark mb-6 flex items-center">
+                    <i class="fas fa-chart-bar mr-3 text-primary"></i>
+                    Resultados de Búsqueda
+                </h2>
+                
+                <!-- Panel de datos -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-lg font-semibold text-gray-700 flex items-center">
+                            <i class="fas fa-table mr-2 text-accent"></i>
+                            Datos Actuales
+                        </h3>
+                        <span id="dataCount" class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                            0 elementos
+                        </span>
+                    </div>
+                    <div id="dataDisplay" class="bg-gray-50 border border-gray-200 rounded-lg p-4 min-h-[100px] max-h-[200px] overflow-y-auto">
+                        <p class="text-gray-500 text-center">No hay datos cargados</p>
+                    </div>
+                </div>
+                
+                <!-- Panel de resultados -->
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-lg font-semibold text-gray-700 flex items-center">
+                            <i class="fas fa-search-location mr-2 text-accent"></i>
+                            Resultados
+                        </h3>
+                        <span id="resultCount" class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                            0 resultados
+                        </span>
+                    </div>
+                    <div id="resultsContainer" class="space-y-4">
+                        <div class="text-center py-10">
+                            <i class="fas fa-search text-gray-300 text-4xl mb-3"></i>
+                            <p class="text-gray-500">Realiza una búsqueda para ver los resultados aquí</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Explicación de algoritmos -->
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold text-dark mb-6 text-center">Comparación de Algoritmos</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Búsqueda Secuencial -->
+                <div class="algorithm-card bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-2xl p-6">
+                    <div class="flex items-start">
+                        <div class="bg-blue-500 text-white p-3 rounded-lg mr-4">
+                            <i class="fas fa-list text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-dark mb-2">Búsqueda Secuencial</h3>
+                            <p class="text-gray-700 mb-4">Compara cada elemento con el valor buscado hasta encontrarlo o recorrer toda la estructura.</p>
+                            <ul class="space-y-2">
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                    <span>No requiere datos ordenados</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                    <span>Fácil de implementar</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <i class="fas fa-times-circle text-red-500 mt-1 mr-2"></i>
+                                    <span>Complejidad O(n) - poco eficiente para grandes conjuntos</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Búsqueda Binaria -->
+                <div class="algorithm-card bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-2xl p-6">
+                    <div class="flex items-start">
+                        <div class="bg-green-500 text-white p-3 rounded-lg mr-4">
+                            <i class="fas fa-sitemap text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-dark mb-2">Búsqueda Binaria</h3>
+                            <p class="text-gray-700 mb-4">Divide repetidamente el espacio de búsqueda a la mitad comparando el valor buscado con el elemento central.</p>
+                            <ul class="space-y-2">
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                    <span>Muy eficiente - O(log n)</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                    <span>Ideal para grandes conjuntos de datos</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <i class="fas fa-times-circle text-red-500 mt-1 mr-2"></i>
+                                    <span>Requiere datos ordenados</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Explicación detallada -->
+        <div class="mt-12 bg-white rounded-2xl shadow-xl p-6">
+            <h2 class="text-2xl font-bold text-dark mb-6 flex items-center">
+                <i class="fas fa-book-reader mr-3 text-primary"></i>
+                Cómo Funciona Esta Página
+            </h2>
+            <div class="prose max-w-none">
+                <h3 class="text-xl font-semibold text-dark mb-3">1. Generación de Datos</h3>
+                <p class="mb-3">Primero, debes generar un conjunto de datos para trabajar:</p>
+                <ul class="list-disc pl-5 mb-4 space-y-2">
+                    <li><strong>Aleatorio:</strong> Crea entre 10 y 60 números aleatorios entre 0 y 999</li>
+                    <li><strong>Ordenado:</strong> Genera datos aleatorios y los ordena automáticamente</li>
+                    <li><strong>Personalizado:</strong> Ingresa tus propios números separados por comas</li>
+                </ul>
+                
+                <h3 class="text-xl font-semibold text-dark mb-3">2. Búsqueda Secuencial</h3>
+                <p class="mb-3">La búsqueda secuencial examina cada elemento uno por uno desde el inicio hasta encontrar el valor o revisar todo el conjunto:</p>
+                <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                    <p class="font-semibold mb-2">Ejemplo paso a paso:</p>
+                    <p>Datos: [15, 42, 7, 33, 8, 25] | Buscar: 33</p>
+                    <ol class="list-decimal pl-5 mt-2 space-y-1">
+                        <li>Compara 15 con 33 → No coincide (1 comparación)</li>
+                        <li>Compara 42 con 33 → No coincide (2 comparaciones)</li>
+                        <li>Compara 7 con 33 → No coincide (3 comparaciones)</li>
+                        <li>Compara 33 con 33 → ¡Coincide! (4 comparaciones)</li>
+                    </ol>
+                    <p class="mt-2 font-medium">Resultado: Valor encontrado en la posición 4</p>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-dark mb-3">3. Búsqueda Binaria</h3>
+                <p class="mb-3">La búsqueda binaria requiere datos ordenados y funciona dividiendo el conjunto a la mitad en cada paso:</p>
+                <div class="bg-green-50 p-4 rounded-lg mb-4">
+                    <p class="font-semibold mb-2">Ejemplo paso a paso:</p>
+                    <p>Datos ordenados: [7, 8, 15, 25, 33, 42] | Buscar: 33</p>
+                    <ol class="list-decimal pl-5 mt-2 space-y-1">
+                        <li>Elemento medio: 15 (índice 2) → 33 > 15, buscar en mitad derecha</li>
+                        <li>Nueva mitad: [25, 33, 42] → Medio: 33 (índice 4) → ¡Coincidencia!</li>
+                    </ol>
+                    <p class="mt-2 font-medium">Resultado: Valor encontrado en 2 comparaciones</p>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-dark mb-3">4. Visualización Interactiva</h3>
+                <p class="mb-3">Durante la búsqueda, se resaltan los elementos con colores:</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="flex items-center bg-yellow-100 p-3 rounded-lg">
+                        <div class="w-4 h-4 bg-yellow-300 rounded mr-2"></div>
+                        <span>Elemento actualmente examinado</span>
+                    </div>
+                    <div class="flex items-center bg-green-100 p-3 rounded-lg">
+                        <div class="w-4 h-4 bg-green-300 rounded mr-2"></div>
+                        <span>Valor encontrado</span>
+                    </div>
+                    <div class="flex items-center bg-gray-200 p-3 rounded-lg">
+                        <div class="w-4 h-4 bg-gray-400 rounded mr-2"></div>
+                        <span>Elementos descartados</span>
+                    </div>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-dark mb-3">5. Resultados Detallados</h3>
+                <p>Al finalizar la búsqueda, se muestra:</p>
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li>Si el valor fue encontrado o no</li>
+                    <li>Número total de comparaciones realizadas</li>
+                    <li>Tiempo de ejecución del algoritmo</li>
+                    <li>Posiciones donde se encontró el valor (si hay múltiples ocurrencias)</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Pie de página -->
+        <footer class="mt-12 text-center text-gray-600">
+            <p>Implementación interactiva de algoritmos de búsqueda • Secuencial y Binaria</p>
+        </footer>
+    </div>
+
+    <script>
+        // Datos globales
+        let dataArray = [];
+        let searchResults = [];
+        
+        // Elementos del DOM
+        const generateRandomBtn = document.getElementById('generateRandom');
+        const generateSortedBtn = document.getElementById('generateSorted');
+        const generateCustomBtn = document.getElementById('generateCustom');
+        const searchValueInput = document.getElementById('searchValue');
+        const minRangeInput = document.getElementById('minRange');
+        const maxRangeInput = document.getElementById('maxRange');
+        const sequentialSearchBtn = document.getElementById('sequentialSearch');
+        const binarySearchBtn = document.getElementById('binarySearch');
+        const resetBtn = document.getElementById('resetBtn');
+        const clearResultsBtn = document.getElementById('clearResults');
+        const dataDisplay = document.getElementById('dataDisplay');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const dataCount = document.getElementById('dataCount');
+        const resultCount = document.getElementById('resultCount');
+        
+        // Generar datos aleatorios
+        function generateRandomData() {
+            dataArray = [];
+            const size = Math.floor(Math.random() * 50) + 10; // Entre 10 y 60 elementos
+            
+            for (let i = 0; i < size; i++) {
+                dataArray.push(Math.floor(Math.random() * 1000));
+            }
+            
+            updateDataDisplay();
+        }
+        
+        // Generar datos ordenados
+        function generateSortedData() {
+            dataArray = [];
+            const size = Math.floor(Math.random() * 50) + 10; // Entre 10 y 60 elementos
+            
+            for (let i = 0; i < size; i++) {
+                dataArray.push(Math.floor(Math.random() * 1000));
+            }
+            
+            dataArray.sort((a, b) => a - b);
+            updateDataDisplay();
+        }
+        
+        // Generar datos personalizados
+        function generateCustomData() {
+            const customData = prompt("Ingresa números separados por comas:", "10, 25, 5, 42, 17, 33, 8, 91");
+            if (customData !== null) {
+                dataArray = customData.split(',')
+                    .map(item => parseInt(item.trim()))
+                    .filter(item => !isNaN(item));
+                updateDataDisplay();
+            }
+        }
+        
+        // Actualizar visualización de datos
+        function updateDataDisplay() {
+            dataCount.textContent = `${dataArray.length} elementos`;
+            
+            if (dataArray.length === 0) {
+                dataDisplay.innerHTML = '<p class="text-gray-500 text-center">No hay datos cargados</p>';
+                return;
+            }
+            
+            // Mostrar datos en filas de 10 elementos
+            let html = '<div class="grid grid-cols-10 gap-2">';
+            dataArray.forEach((item, index) => {
+                html += `<div class="data-element bg-blue-100 text-blue-800 text-center py-2 rounded">${item}</div>`;
+            });
+            html += '</div>';
+            
+            dataDisplay.innerHTML = html;
+        }
+        
+        // Resetear estilos de visualización
+        function resetDataDisplayStyles() {
+            const dataElements = dataDisplay.querySelectorAll('.data-element');
+            dataElements.forEach(el => {
+                el.classList.remove('current-search', 'found-item', 'visited-item');
+            });
+        }
+        
+        // Búsqueda secuencial
+        function sequentialSearch(target) {
+            const startTime = performance.now();
+            const results = [];
+            let comparisons = 0;
+            
+            // Resetear estilos
+            resetDataDisplayStyles();
+            
+            // Función para resaltar paso a paso
+            function highlightStep(index) {
+                if (index >= dataArray.length) {
+                    // Finalizar búsqueda
+                    const endTime = performance.now();
+                    const executionTime = endTime - startTime;
+                    
+                    searchResults = {
+                        method: 'Búsqueda Secuencial',
+                        target: target,
+                        results: results,
+                        comparisons: comparisons,
+                        time: executionTime.toFixed(4) + ' ms',
+                        found: results.length > 0
+                    };
+                    
+                    setTimeout(() => displayResults(), 300);
+                    return;
+                }
+                
+                // Resaltar elemento actual
+                const dataElements = dataDisplay.querySelectorAll('.data-element');
+                if (index > 0) {
+                    dataElements[index - 1].classList.remove('current-search');
+                    dataElements[index - 1].classList.add('visited-item');
+                }
+                dataElements[index].classList.add('current-search');
+                
+                comparisons++;
+                
+                if (dataArray[index] === target) {
+                    results.push({
+                        index: index,
+                        value: dataArray[index],
+                        position: index + 1
+                    });
+                    dataElements[index].classList.remove('current-search');
+                    dataElements[index].classList.add('found-item');
+                }
+                
+                setTimeout(() => highlightStep(index + 1), 500);
+            }
+            
+            highlightStep(0);
+        }
+        
+        // Búsqueda binaria
+        function binarySearch(target) {
+            if (dataArray.length === 0) return;
+            
+            // Verificar si los datos están ordenados
+            const isSorted = dataArray.every((val, i) => i === 0 || dataArray[i - 1] <= val);
+            if (!isSorted) {
+                alert("Los datos deben estar ordenados para realizar una búsqueda binaria.");
+                return;
+            }
+            
+            const startTime = performance.now();
+            const results = [];
+            let comparisons = 0;
+            let left = 0;
+            let right = dataArray.length - 1;
+            
+            resetDataDisplayStyles();
+            
+            // Función para resaltar paso a paso
+            function binaryStep(left, right) {
+                if (left > right) {
+                    // Finalizar búsqueda
+                    const endTime = performance.now();
+                    const executionTime = endTime - startTime;
+                    
+                    searchResults = {
+                        method: 'Búsqueda Binaria',
+                        target: target,
+                        results: results,
+                        comparisons: comparisons,
+                        time: executionTime.toFixed(4) + ' ms',
+                        found: results.length > 0
+                    };
+                    
+                    setTimeout(() => displayResults(), 300);
+                    return;
+                }
+                
+                const mid = Math.floor((left + right) / 2);
+                const dataElements = dataDisplay.querySelectorAll('.data-element');
+                
+                // Resaltar elementos visitados
+                for (let i = 0; i < dataArray.length; i++) {
+                    if (i < left || i > right) {
+                        dataElements[i].classList.add('visited-item');
+                    }
+                }
+                
+                // Resaltar punto medio
+                dataElements[mid].classList.add('current-search');
+                
+                comparisons++;
+                
+                setTimeout(() => {
+                    dataElements[mid].classList.remove('current-search');
+                    
+                    if (dataArray[mid] === target) {
+                        // Encontrar todas las ocurrencias
+                        results.push({
+                            index: mid,
+                            value: dataArray[mid],
+                            position: mid + 1
+                        });
+                        dataElements[mid].classList.add('found-item');
+                        
+                        // Buscar hacia la izquierda
+                        let leftIndex = mid - 1;
+                        while (leftIndex >= 0 && dataArray[leftIndex] === target) {
+                            results.push({
+                                index: leftIndex,
+                                value: dataArray[leftIndex],
+                                position: leftIndex + 1
+                            });
+                            dataElements[leftIndex].classList.add('found-item');
+                            comparisons++;
+                            leftIndex--;
+                        }
+                        
+                        // Buscar hacia la derecha
+                        let rightIndex = mid + 1;
+                        while (rightIndex < dataArray.length && dataArray[rightIndex] === target) {
+                            results.push({
+                                index: rightIndex,
+                                value: dataArray[rightIndex],
+                                position: rightIndex + 1
+                            });
+                            dataElements[rightIndex].classList.add('found-item');
+                            comparisons++;
+                            rightIndex++;
+                        }
+                        
+                        // Finalizar
+                        const endTime = performance.now();
+                        const executionTime = endTime - startTime;
+                        
+                        searchResults = {
+                            method: 'Búsqueda Binaria',
+                            target: target,
+                            results: results,
+                            comparisons: comparisons,
+                            time: executionTime.toFixed(4) + ' ms',
+                            found: results.length > 0
+                        };
+                        
+                        setTimeout(() => displayResults(), 300);
+                    } else if (dataArray[mid] < target) {
+                        // Resaltar la mitad descartada
+                        for (let i = left; i <= mid; i++) {
+                            dataElements[i].classList.add('visited-item');
+                        }
+                        setTimeout(() => binaryStep(mid + 1, right), 800);
+                    } else {
+                        // Resaltar la mitad descartada
+                        for (let i = mid; i <= right; i++) {
+                            dataElements[i].classList.add('visited-item');
+                        }
+                        setTimeout(() => binaryStep(left, mid - 1), 800);
+                    }
+                }, 800);
+            }
+            
+            binaryStep(left, right);
+        }
+        
+        // Mostrar resultados
+        function displayResults() {
+            resultCount.textContent = `${searchResults.results.length} resultados`;
+            
+            if (searchResults.results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="text-center py-10">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-3"></i>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Valor no encontrado</h3>
+                        <p class="text-gray-600">No se encontró el valor ${searchResults.target} usando ${searchResults.method.toLowerCase()}</p>
+                        <div class="mt-4 bg-gray-50 p-4 rounded-lg">
+                            <p class="text-gray-700"><span class="font-semibold">Comparaciones:</span> ${searchResults.comparisons}</p>
+                            <p class="text-gray-700"><span class="font-semibold">Tiempo de ejecución:</span> ${searchResults.time}</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            let resultsHtml = `
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                    <h3 class="font-bold text-green-800 flex items-center">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        Valor encontrado usando ${searchResults.method}
+                    </h3>
+                    <div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="bg-white p-3 rounded-lg">
+                            <p class="text-sm text-gray-600">Valor buscado</p>
+                            <p class="font-bold text-lg">${searchResults.target}</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg">
+                            <p class="text-sm text-gray-600">Comparaciones</p>
+                            <p class="font-bold text-lg">${searchResults.comparisons}</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg">
+                            <p class="text-sm text-gray-600">Tiempo de ejecución</p>
+                            <p class="font-bold text-lg">${searchResults.time}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            resultsHtml += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+            
+            // Ordenar resultados por posición
+            searchResults.results.sort((a, b) => a.position - b.position);
+            
+            searchResults.results.forEach((result, index) => {
+                resultsHtml += `
+                    <div class="result-item bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-bold text-gray-800">Resultado #${index + 1}</h4>
+                                <p class="text-gray-600">Posición: ${result.position}</p>
+                            </div>
+                            <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded">Índice ${result.index}</span>
+                        </div>
+                        <div class="mt-3 bg-blue-50 rounded-lg p-3 text-center">
+                            <p class="text-2xl font-bold text-blue-700">${result.value}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultsHtml += '</div>';
+            
+            resultsContainer.innerHTML = resultsHtml;
+        }
+        
+        // Filtrar datos por rango
+        function filterDataByRange() {
+            const min = parseInt(minRangeInput.value);
+            const max = parseInt(maxRangeInput.value);
+            
+            if (isNaN(min) && isNaN(max)) return dataArray;
+            
+            return dataArray.filter(item => {
+                if (!isNaN(min) && !isNaN(max)) {
+                    return item >= min && item <= max;
+                } else if (!isNaN(min)) {
+                    return item >= min;
+                } else if (!isNaN(max)) {
+                    return item <= max;
+                }
+                return true;
+            });
+        }
+        
+        // Event listeners
+        generateRandomBtn.addEventListener('click', generateRandomData);
+        generateSortedBtn.addEventListener('click', generateSortedData);
+        generateCustomBtn.addEventListener('click', generateCustomData);
+        
+        sequentialSearchBtn.addEventListener('click', () => {
+            const value = parseInt(searchValueInput.value);
+            if (isNaN(value)) {
+                alert("Por favor, introduce un valor numérico para buscar.");
+                return;
+            }
+            sequentialSearch(value);
+        });
+        
+        binarySearchBtn.addEventListener('click', () => {
+            const value = parseInt(searchValueInput.value);
+            if (isNaN(value)) {
+                alert("Por favor, introduce un valor numérico para buscar.");
+                return;
+            }
+            binarySearch(value);
+        });
+        
+        resetBtn.addEventListener('click', () => {
+            dataArray = [];
+            searchResults = [];
+            searchValueInput.value = '';
+            minRangeInput.value = '';
+            maxRangeInput.value = '';
+            dataCount.textContent = '0 elementos';
+            resultCount.textContent = '0 resultados';
+            dataDisplay.innerHTML = '<p class="text-gray-500 text-center">No hay datos cargados</p>';
+            resultsContainer.innerHTML = `
+                <div class="text-center py-10">
+                    <i class="fas fa-search text-gray-300 text-4xl mb-3"></i>
+                    <p class="text-gray-500">Realiza una búsqueda para ver los resultados aquí</p>
+                </div>
+            `;
+        });
+        
+        clearResultsBtn.addEventListener('click', () => {
+            searchResults = [];
+            resultCount.textContent = '0 resultados';
+            resultsContainer.innerHTML = `
+                <div class="text-center py-10">
+                    <i class="fas fa-search text-gray-300 text-4xl mb-3"></i>
+                    <p class="text-gray-500">Realiza una búsqueda para ver los resultados aquí</p>
+                </div>
+            `;
+        });
+        
+        // Inicializar con datos aleatorios
+        generateRandomData();
+    </script>
+<p style="border-radius: 8px; text-align: center; font-size: 12px; color: #fff; margin-top: 16px;position: fixed; left: 8px; bottom: 8px; z-index: 10; background: rgba(0, 0, 0, 0.8); padding: 4px 8px;">Made with <img src="https://enzostvs-deepsite.hf.space/logo.svg" alt="DeepSite Logo" style="width: 16px; height: 16px; vertical-align: middle;display:inline-block;margin-right:3px;filter:brightness(0) invert(1);"><a href="https://enzostvs-deepsite.hf.space" style="color: #fff;text-decoration: underline;" target="_blank" >DeepSite</a> - 🧬 <a href="https://enzostvs-deepsite.hf.space?remix=Jesus1408/amor" style="color: #fff;text-decoration: underline;" target="_blank" >Remix</a></p></body>
+</html>
